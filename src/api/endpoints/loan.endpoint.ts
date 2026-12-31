@@ -163,4 +163,13 @@ export const loanEndpoint = {
   ): Promise<ApiResponse<Loan>> => {
     return apiClient.put<Loan>(`/loans/${loanId}/documents/attach`, input);
   },
+
+  runCheckOverdue: (): Promise<ApiResponse<null>> => {
+    return apiClient.post("/loans/admin/run-overdue-check");
+  },
+
+  runAllForLoan: (loanId: string, date?: string) => {
+    return apiClient.post(`/loans/admin/${loanId}/run-all`, { date });
+  },
+
 };

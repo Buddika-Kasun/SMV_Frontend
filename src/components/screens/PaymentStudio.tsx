@@ -24,6 +24,7 @@ import {
   Printer,
   X,
   Eye,
+  Zap,
 } from "lucide-react";
 import { EarlySettlementQuote, Loan, PaymentRecord } from "../../api";
 import { loanService } from "../../services/loan.service";
@@ -198,6 +199,11 @@ export const PaymentStudio: React.FC<PaymentStudioProps> = ({
   const [showClearanceCertificate, setShowClearanceCertificate] =
     useState(false);
 
+  const [overdueRunDate, setOverdueRunDate] = useState<string>(
+    new Date().toISOString().split("T")[0],
+  );
+  const [runningOverdue, setRunningOverdue] = useState(false);
+
   const receivedBy =
     currentUser?.fullName || currentUser?.username || "System User";
   const receivedById = currentUser?.id;
@@ -356,6 +362,48 @@ export const PaymentStudio: React.FC<PaymentStudioProps> = ({
       fetchCurrentLoan(selectedLoanId);
     }
   }, [selectedLoanId, fetchCurrentLoan, refreshChannel]);
+
+  const handleRunAllForLoan = async () => {
+    if (!currentLoan) return;
+    if (runningOverdue) return;
+
+    setRunningOverdue(true);
+    const toastId = toast.loading("Running overdue check & penalty...");
+
+    try {
+      const res = await loanService.runAllForLoan(
+        currentLoan.id,
+        overdueRunDate,
+      );
+
+      const data = (res as any)?.data ?? res;
+      const status = data?.overdueCheck?.status ?? "no_change";
+      const smsSent = data?.overdueCheck?.smsSent ?? false;
+      const accrued = data?.penalty?.accrued ?? false;
+
+      toast.success(
+        `Done — ${status}${smsSent ? " (SMS sent)" : ""}${
+          accrued ? " • penalty accrued" : ""
+        }`,
+        { id: toastId },
+      );
+
+      // Refresh this loan + the queue so the new status/balance shows up.
+      await fetchCurrentLoan(currentLoan.id);
+      await fetchQueueLoans();
+      await fetchDropdownLoans();
+    } catch (error: any) {
+      console.error("Run all failed:", error);
+      toast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Failed to run overdue check",
+        { id: toastId },
+      );
+    } finally {
+      setRunningOverdue(false);
+    }
+  };
 
   // ---------------------------------------------------------
   // Handlers
@@ -1005,16 +1053,47 @@ export const PaymentStudio: React.FC<PaymentStudioProps> = ({
                   <span className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">
                     Payment Processing
                   </span>
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between mb-2 gap-2">
                     <h3 className="text-sm font-semibold text-slate-900">
                       {currentLoan?.loanNumber || currentLoan?.id}
                     </h3>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {/* Date picker + Run overdue & penalty — same line */}
+                      {currentLoan?.id && (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="date"
+                            value={overdueRunDate}
+                            onChange={(e) => setOverdueRunDate(e.target.value)}
+                            disabled={runningOverdue}
+                            className="bg-white text-slate-700 text-[11px] px-2 py-1 rounded-lg border border-slate-200/80 focus:ring-1 focus:ring-slate-300 disabled:bg-slate-50 disabled:text-slate-400"
+                            title="Reference date for overdue check & penalty accrual"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleRunAllForLoan}
+                            disabled={runningOverdue || !currentLoan}
+                            className="flex items-center gap-1 bg-amber-600 hover:bg-amber-700 disabled:bg-amber-400 disabled:cursor-not-allowed text-white font-medium px-2.5 py-1 rounded-lg text-[11px] transition shadow-2xs cursor-pointer"
+                            title="Run overdue check + penalty accrual for this loan on the selected date"
+                          >
+                            {runningOverdue ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <Zap className="w-3 h-3" />
+                            )}
+                            <span>
+                              {runningOverdue ? "Running..." : "Run Overdue"}
+                            </span>
+                          </button>
+                        </div>
+                      )}
+
                       <span
                         className={`${getLoanStatusColor(currentLoan?.status || "")} text-[10px] px-2.5 py-0.5 rounded-full font-medium`}
                       >
                         {getLoanStatusLabel(currentLoan?.status || "")}
                       </span>
+
                       {currentLoan?.id && (
                         <button
                           onClick={() => onOpenLoanDetails(currentLoan.id)}
@@ -1245,7 +1324,12 @@ export const PaymentStudio: React.FC<PaymentStudioProps> = ({
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-slate-500">Applying Payment:</span>
                     <span className="font-semibold text-emerald-600">
-                      - {formatCurrency((Number(paymentAmount) - overduePenalty) > 0 ? Number(paymentAmount) - overduePenalty : 0)}
+                      -{" "}
+                      {formatCurrency(
+                        Number(paymentAmount) - overduePenalty > 0
+                          ? Number(paymentAmount) - overduePenalty
+                          : 0,
+                      )}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-xs pt-1.5 border-t border-slate-200/60">

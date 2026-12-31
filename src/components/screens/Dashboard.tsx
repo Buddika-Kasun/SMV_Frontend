@@ -28,6 +28,7 @@ import {
 import { TabType } from "@/src/types/app.types";
 import { RefreshChannel } from "@/src/constants/refreshChannels";
 import { BRAND } from "@/src/config/brand";
+import { loanService } from "@/src/services/loan.service";
 
 interface DashboardProps {
   currentUser: User;
@@ -75,6 +76,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const [runningOverdue, setRunningOverdue] = useState(false);
 
   const refreshChannel =
     refreshChannels[RefreshChannel.Stats] ??
@@ -131,6 +134,36 @@ export const Dashboard: React.FC<DashboardProps> = ({
     fetchDashboard();
   }, [fetchDashboard, refreshChannel]);
 
+  // Trigger the overdue check + penalty accrual, then refresh stats/loans
+  const handleRunOverdueCheck = useCallback(async () => {
+    if (runningOverdue) return;
+
+    setRunningOverdue(true);
+    const toastId = toast.loading("Running overdue check...");
+
+    try {
+      const res = await loanService.runCheckOverdue();
+
+      if (res?.error) {
+        toast.error(res.error, { id: toastId });
+        return;
+      }
+
+      toast.success("Overdue check completed", { id: toastId });
+
+      // Refresh the dashboard so the new statuses/penalties show up.
+      await fetchDashboard();
+    } catch (err: any) {
+      console.error("Overdue check failed:", err);
+      toast.error(
+        err?.response?.data?.message || "Failed to run overdue check",
+        { id: toastId },
+      );
+    } finally {
+      setRunningOverdue(false);
+    }
+  }, [runningOverdue]);
+
   // Derived
   const totalDisbursed = stats?.totalDisbursedAmount ?? 0;
   const totalOutstanding = stats?.totalOutstanding ?? 0;
@@ -162,7 +195,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   Welcome back, {userName}! 👋
                 </h2>
                 <p className="text-emerald-100 text-sm mt-0.5">
-                  You have successfully logged in to {BRAND.name} {BRAND.tagline}
+                  You have successfully logged in to {BRAND.name}{" "}
+                  {BRAND.tagline}
                   Portal
                 </p>
               </div>
@@ -213,6 +247,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            onClick={handleRunOverdueCheck}
+            disabled={runningOverdue}
+            className="flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 disabled:bg-amber-400 disabled:cursor-not-allowed text-white font-medium px-3.5 py-2 rounded-lg text-xs transition shadow-xs cursor-pointer"
+          >
+            <ShieldAlert
+              className={`w-3.5 h-3.5 ${runningOverdue ? "animate-pulse" : ""}`}
+            />
+            <span>{runningOverdue ? "Running..." : "Run overdue check"}</span>
+          </button>
           <button
             onClick={onOpenNewLoanModal}
             className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-medium px-3.5 py-2 rounded-lg text-xs transition shadow-xs cursor-pointer"
@@ -611,4 +655,4 @@ export const Dashboard: React.FC<DashboardProps> = ({
       </div>
     </div>
   );
-};
+};;
