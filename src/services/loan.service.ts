@@ -390,6 +390,21 @@ export class LoanService {
     }).format(amount || 0);
     return `LKR ${formatted}`;
   }
+
+  /**
+   * Run overdue check (manual trigger)
+   */
+  async runCheckOverdue(): Promise<any> {
+    const response = await loanEndpoint.runCheckOverdue();
+    if (response.success && response.data) return response.data;
+    throw new Error(response.message || "Failed to run overdue check");
+  }
+
+  async runAllForLoan(loanId: string, date?: string): Promise<any> {
+    const response = await loanEndpoint.runAllForLoan(loanId, date);
+    if (response.success && response.data) return response.data;
+    throw new Error(response.message || "Failed to run all checks for loan");
+  }
 }
 
 export const loanService = LoanService.getInstance();
