@@ -166,11 +166,13 @@ export class LoanService {
    */
   async disburseLoan(
     id: string,
-    deductedFee?: number,
-    notes?: string,
+    options?: { deductedFee?: number; notes?: string; date?: string },
   ): Promise<Loan> {
     try {
-      const response = await loanEndpoint.disburse(id, deductedFee, notes);
+      const response = await loanEndpoint.disburse(
+        id,
+        options,
+      );
       if (response.success && response.data) {
         toast.success(
           `Loan ${response.data?.loanNumber} disbursed successfully!`,

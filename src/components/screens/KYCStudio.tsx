@@ -229,6 +229,9 @@ export const KYCStudio: React.FC<KYCStudioProps> = ({
   // ---------------------------------------------------------
   const [isDisburseConfirmOpen, setIsDisburseConfirmOpen] = useState(false);
   const [disbursing, setDisbursing] = useState(false);
+  const [disburseDate, setDisburseDate] = useState<string>(
+    new Date().toISOString().split("T")[0],
+  );
 
   const pageSize = queueViewMode === "grid" ? GRID_PAGE_SIZE : LIST_PAGE_SIZE;
 
@@ -334,6 +337,8 @@ export const KYCStudio: React.FC<KYCStudioProps> = ({
         // bankName: loan.kyc?.bankName || "",
         // accountNumber: loan.kyc?.accountNumber || "",
       });
+
+      setDisburseDate(new Date().toISOString().split("T")[0]);
     } catch (error) {
       console.error("Failed to fetch loan:", error);
       setCurrentLoan(null);
@@ -500,10 +505,10 @@ export const KYCStudio: React.FC<KYCStudioProps> = ({
     if (!currentLoan) return;
     setDisbursing(true);
     try {
-      await loanService.disburseLoan(
-        currentLoan.id,
-        Number(formData.deductedFee),
-      );
+      await loanService.disburseLoan(currentLoan.id, {
+        deductedFee: Number(formData.deductedFee),
+        date: disburseDate,
+      });
       setIsDisburseConfirmOpen(false);
 
       // onRefresh();
@@ -1520,6 +1525,27 @@ export const KYCStudio: React.FC<KYCStudioProps> = ({
                   </div>
                 ) : (
                   <>
+                    {/* Disbursement Date */}
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="disburseDate"
+                        className="text-[11px] font-medium text-slate-600 block"
+                      >
+                        Disbursement Date
+                      </label>
+                      <input
+                        id="disburseDate"
+                        type="date"
+                        value={disburseDate}
+                        onChange={(e) => setDisburseDate(e.target.value)}
+                        max={new Date().toISOString().split("T")[0]}
+                        className="w-full bg-white text-slate-800 text-xs px-3 py-2 rounded-lg border border-slate-200/80 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                      />
+                      <p className="text-[10px] text-slate-400">
+                        Anchors the installment schedule. Defaults to today.
+                      </p>
+                    </div>
+
                     <button
                       onClick={() => setIsDisburseConfirmOpen(true)}
                       disabled={isFeeInvalid}
@@ -1667,6 +1693,10 @@ export const KYCStudio: React.FC<KYCStudioProps> = ({
             {
               label: "Net Disbursed Amount",
               value: formatCurrency(netDisbursedAmount),
+            },
+            {
+              label: "Disbursement Date",
+              value: disburseDate || "—",
             },
           ]}
         />

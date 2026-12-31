@@ -71,12 +71,14 @@ export const loanEndpoint = {
    */
   disburse: (
     id: string,
-    deductedFee?: number,
-    notes?: string,
+    options?: { deductedFee?: number; notes?: string; date?: string },
   ): Promise<ApiResponse<Loan>> => {
     return apiClient.post<Loan>(`/loans/${id}/disburse`, {
-      ...(deductedFee !== undefined && { deductedFee }),
-      ...(notes !== undefined && { notes }),
+      ...(options?.deductedFee !== undefined && {
+        deductedFee: options.deductedFee,
+      }),
+      ...(options?.notes !== undefined && { notes: options.notes }),
+      ...(options?.date !== undefined && { date: options.date }),
     });
   },
   /**
@@ -171,5 +173,4 @@ export const loanEndpoint = {
   runAllForLoan: (loanId: string, date?: string) => {
     return apiClient.post(`/loans/admin/${loanId}/run-all`, { date });
   },
-
 };

@@ -253,16 +253,6 @@ export const Navigation: React.FC<NavigationProps> = ({
         ]
       : []),
     {
-      id: "applications" as TabType,
-      label: isManagerOrAdmin ? "Loan Approvals" : "Loan Applications",
-      icon: FileText,
-      path: "/applications",
-      badge:
-        pendingApprovalsCount > 0
-          ? { count: pendingApprovalsCount, color: "bg-blue-100 text-blue-800" }
-          : undefined,
-    },
-    {
       id: "kyc" as TabType,
       label: "KYC Repository",
       icon: FileCheck,
@@ -270,6 +260,16 @@ export const Navigation: React.FC<NavigationProps> = ({
       badge:
         pendingKycCount > 0
           ? { count: pendingKycCount, color: "bg-purple-100 text-purple-800" }
+          : undefined,
+    },
+    {
+      id: "applications" as TabType,
+      label: isManagerOrAdmin ? "Loan Approvals" : "Loan Applications",
+      icon: FileText,
+      path: "/applications",
+      badge:
+        pendingApprovalsCount > 0
+          ? { count: pendingApprovalsCount, color: "bg-blue-100 text-blue-800" }
           : undefined,
     },
     {

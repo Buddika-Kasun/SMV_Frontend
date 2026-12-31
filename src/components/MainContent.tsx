@@ -81,6 +81,7 @@ export const MainContent: React.FC<MainContentProps> = ({
     case "payments":
       return (
         <PaymentStudio
+          currentUser={currentUser!}
           initialLoanId={selectedLoanId}
           onOpenLoanDetails={openLoanDetails}
           // refresh={refreshKey}
