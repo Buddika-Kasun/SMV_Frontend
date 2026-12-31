@@ -26,7 +26,7 @@ import {
   Eye,
   Zap,
 } from "lucide-react";
-import { EarlySettlementQuote, Loan, PaymentRecord } from "../../api";
+import { EarlySettlementQuote, Loan, PaymentRecord, User } from "../../api";
 import { loanService } from "../../services/loan.service";
 import { useDebounce } from "../../hooks/useDebounce";
 import {
@@ -42,6 +42,7 @@ import { ClearanceCertificateModal } from "../Modals/ClearanceCertificateModal";
 import { RefreshChannel } from "@/src/constants/refreshChannels";
 
 interface PaymentStudioProps {
+  currentUser?: User;
   initialLoanId?: string | null;
   onOpenLoanDetails: (loanId: string) => void;
   // onRefresh: () => void;
@@ -1059,7 +1060,7 @@ export const PaymentStudio: React.FC<PaymentStudioProps> = ({
                     </h3>
                     <div className="flex items-center gap-2 flex-wrap">
                       {/* Date picker + Run overdue & penalty — same line */}
-                      {currentLoan?.id && (
+                      {currentUser?.role === "admin" && currentLoan?.id && (
                         <div className="flex items-center gap-1.5">
                           <input
                             type="date"
